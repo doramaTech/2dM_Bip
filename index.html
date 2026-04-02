@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sarafu Terminal - P2P Network</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #000000;
+            color: #00FF00;
+            font-family: 'Courier New', 'JetBrains Mono', monospace;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            background-color: #000000;
+            border-bottom: 1px solid #00FF00;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        .header-info {
+            display: flex;
+            gap: 20px;
+        }
+
+        .header-info span {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .header-label {
+            color: #00FFFF;
+        }
+
+        .clear-btn {
+            background-color: transparent;
+            border: 1px solid #00FF00;
+            color: #00FF00;
+            padding: 6px 12px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+
+        .clear-btn:hover {
+            background-color: #00FF00;
+            color: #000000;
+        }
+
+        /* Terminal Output */
+        .terminal-output {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            font-size: 13px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .terminal-output::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .terminal-output::-webkit-scrollbar-track {
+            background: #000000;
+        }
+
+        .terminal-output::-webkit-scrollbar-thumb {
+            background: #00FF00;
+            border-radius: 4px;
+        }
+
+        .output-line {
+            margin-bottom: 8px;
+        }
+
+        .command-line {
+            color: #00FF00;
+        }
+
+        .command-line::before {
+            content: "$ ";
+            color: #00FF00;
+            margin-right: 4px;
+        }
+
+        .output-text {
+            color: #00FF00;
+        }
+
+        .success {
+            color: #00FF00;
+        }
+
+        .error {
+            color: #FF0000;
+        }
+
+        .warning {
+            color: #FFFF00;
+        }
+
+        .cyan {
+            color: #00FFFF;
+        }
+
+        .box {
+            border: 1px solid #00FF00;
+            padding: 8px;
+            margin: 8px 0;
+            display: inline-block;
+        }
+
+        /* Input Area */
+        .input-area {
+            background-color: #000000;
+            border-top: 1px solid #00FF00;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .input-prompt {
+            color: #00FF00;
+            flex-shrink: 0;
+        }
+
+        .input-field {
+            flex: 1;
+            background-color: transparent;
+            border: none;
+            color: #00FF00;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            outline: none;
+            caret-color: #00FF00;
+        }
+
+        .input-field::placeholder {
+            color: #004400;
+        }
+
+        /* Suggestions */
+        .suggestions {
+            background-color: #000000;
+            border-top: 1px solid #003300;
+            padding: 8px 16px;
+            font-size: 11px;
+            color: #006600;
+            max-height: 80px;
+            overflow-y: auto;
+        }
+
+        .suggestion-item {
+            margin: 4px 0;
+            padding-left: 16px;
+        }
+
+        /* Footer */
+        .footer {
+            background-color: #000000;
+            border-top: 1px solid #00FF00;
+            padding: 8px 16px;
+            font-size: 11px;
+            color: #006600;
+        }
+
+        /* Loading */
+        .loading {
+            color: #FFFF00;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 8px;
+                align-items: flex-start;
+            }
+
+            .header-info {
+                flex-direction: column;
+                gap: 4px;
+            }
+
+            .terminal-output {
+                font-size: 12px;
+            }
+
+            .input-field {
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="header-info">
+            <span><span class="header-label">ID:</span> <span id="userId">SAR-2026-001</span></span>
+            <span><span class="header-label">SALDO:</span> <span id="balance">1000</span> Sarafu</span>
+        </div>
+        <button class="clear-btn" onclick="clearTerminal()">CLEAR</button>
+    </div>
+
+    <!-- Terminal Output -->
+    <div class="terminal-output" id="output"></div>
+
+    <!-- Suggestions -->
+    <div class="suggestions" id="suggestions"></div>
+
+    <!-- Input Area -->
+    <div class="input-area">
+        <span class="input-prompt">></span>
+        <input 
+            type="text" 
+            class="input-field" 
+            id="input" 
+            placeholder="Digite um comando..."
+            autocomplete="off"
+            spellcheck="false"
+        >
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">Sarafu Network © 2026 | Economia Regenerativa P2P</div>
+
+    <script>
+        // ========== STATE MANAGEMENT ==========
+        const state = {
+            user: null,
+            transactions: [],
+            offers: [],
+            commandHistory: [],
+            outputLines: []
+        };
+
+        // ========== INITIALIZATION ==========
+        function initializeUser() {
+            const stored = localStorage.getItem('sarafu_user');
+            if (stored) {
+                state.user = JSON.parse(stored);
+            } else {
+                const year = new Date().getFullYear();
+                const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
+                state.user = {
+                    id: `SAR-${year}-${random}`,
+                    balance: 1000,
+                    createdAt: new Date().toISOString()
+                };
+                localStorage.setItem('sarafu_user', JSON.stringify(state.user));
+            }
+
+            // Load transactions
+            const storedTx = localStorage.getItem('sarafu_transactions');
+            state.transactions = storedTx ? JSON.parse(storedTx) : [];
+
+            // Load offers
+            const storedOffers = localStorage.getItem('sarafu_offers');
+            state.offers = storedOffers ? JSON.parse(storedOffers) : [];
+
+            updateUI();
+            showWelcome();
+        }
+
+        function updateUI() {
+            document.getElementById('userId').textContent = state.user.id;
+            document.getElementById('balance').textContent = state.user.balance;
+        }
+
+        function showWelcome() {
+            const welcome = `
+╔════════════════════════════════════════════════════════════════╗
+║           SARAFU NETWORK - TERMINAL P2P v1.0                   ║
+║              Economia Regenerativa em Ação                     ║
+╚════════════════════════════════════════════════════════════════╝
+
+Bem-vindo ao Sarafu Terminal!
+
+Seu ID: ${state.user.id}
+Saldo: ${state.user.balance} Sarafu
+
+Digite "help" para ver os comandos disponíveis.`;
+            addOutput(welcome);
+        }
+
+        // ========== OUTPUT MANAGEMENT ==========
+        function addOutput(text) {
+            state.outputLines.push(text);
+            renderOutput();
+        }
+
+        function renderOutput() {
+            const output = document.getElementById('output');
+            output.innerHTML = state.outputLines.map(line => 
+                `<div class="output-line output-text">${escapeHtml(line)}</div>`
+            ).join('');
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function clearTerminal() {
+            state.outputLines = [];
+            renderOutput();
+            document.getElementById('input').value = '';
+            document.getElementById('suggestions').innerHTML = '';
+        }
+
+        // ========== COMMAND PROCESSING ==========
+        function generateId() {
+            return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+        }
+
+        async function executeCommand(command) {
+            const trimmed = command.trim().toLowerCase();
+            const parts = trimmed.split(/\s+/);
+            const cmd = parts[0];
+
+            addOutput(`$ ${command}`);
+
+            if (cmd === 'help') {
+                const help = `
+╔════════════════════════════════════════════════════════════════╗
+║                    SARAFU NETWORK - COMANDOS                   ║
+╚════════════════════════════════════════════════════════════════╝
+
+help              - Mostra esta mensagem
+profile           - Exibe seu perfil e ID
+balance           - Mostra seu saldo atual
+offer [val] [desc] - Oferece valor/serviço na rede
+receive [val] [desc] - Recebe valor/serviço da rede
+offers            - Lista ofertas abertas na rede
+history           - Mostra histórico de transações
+accept [id]       - Aceita uma oferta
+clear             - Limpa o terminal
+
+Exemplo:
+  > offer 100 "Consultoria em Web3"
+  > receive 50 "Aula de Permacultura"`;
+                addOutput(help);
+            }
+
+            else if (cmd === 'profile') {
+                const profile = `
+╔════════════════════════════════════════════════════════════════╗
+║                        SEU PERFIL                              ║
+╚════════════════════════════════════════════════════════════════╝
+
+ID do Usuário:    ${state.user.id}
+Saldo:            ${state.user.balance} Sarafu
+Data Criação:     ${new Date(state.user.createdAt).toLocaleDateString('pt-BR')}
+Transações:       ${state.transactions.length}
+Ofertas Abertas:  ${state.offers.filter(o => o.status === 'open').length}`;
+                addOutput(profile);
+            }
+
+            else if (cmd === 'balance') {
+                addOutput(`\n╔════════════════════════════════════════════════════════════════╗
+║                        SEU SALDO                               ║
+╚════════════════════════════════════════════════════════════════╝
+
+Saldo Atual: ${state.user.balance} Sarafu`);
+            }
+
+            else if (cmd === 'offer' && parts.length >= 3) {
+                const amount = parseInt(parts[1]);
+                const description = parts.slice(2).join(' ').replace(/['"]/g, '');
+
+                if (isNaN(amount) || amount <= 0) {
+                    addOutput('❌ Valor inválido. Use: offer [valor] [descrição]');
+                    return;
+                }
+
+                if (amount > state.user.balance) {
+                    addOutput(`❌ Saldo insuficiente. Você tem ${state.user.balance} Sarafu.`);
+                    return;
+                }
+
+                const offer = {
+                    id: `OFR-${generateId()}`,
+                    userId: state.user.id,
+                    amount,
+                    description,
+                    status: 'open',
+                    timestamp: new Date().toISOString()
+                };
+
+                state.offers.push(offer);
+                state.user.balance -= amount;
+                localStorage.setItem('sarafu_user', JSON.stringify(state.user));
+                localStorage.setItem('sarafu_offers', JSON.stringify(state.offers));
+                updateUI();
+
+                const result = `
+✅ Oferta criada com sucesso!
+
+ID da Oferta:     ${offer.id}
+Valor:            ${amount} Sarafu
+Descrição:        ${description}
+Status:           Aberta na rede
+
+Seu novo saldo: ${state.user.balance} Sarafu`;
+                addOutput(result);
+            }
+
+            else if (cmd === 'receive' && parts.length >= 3) {
+                const amount = parseInt(parts[1]);
+                const description = parts.slice(2).join(' ').replace(/['"]/g, '');
+
+                if (isNaN(amount) || amount <= 0) {
+                    addOutput('❌ Valor inválido. Use: receive [valor] [descrição]');
+                    return;
+                }
+
+                const offer = {
+                    id: `OFR-${generateId()}`,
+                    userId: state.user.id,
+                    amount,
+                    description,
+                    status: 'open',
+                    timestamp: new Date().toISOString()
+                };
+
+                state.offers.push(offer);
+                localStorage.setItem('sarafu_offers', JSON.stringify(state.offers));
+
+                const result = `
+✅ Necessidade registrada!
+
+ID:               ${offer.id}
+Valor Esperado:   ${amount} Sarafu
+Descrição:        ${description}
+Status:           À espera de oferta`;
+                addOutput(result);
+            }
+
+            else if (cmd === 'offers') {
+                if (state.offers.length === 0) {
+                    addOutput('📭 Nenhuma oferta aberta no momento.');
+                    return;
+                }
+
+                let result = `
+╔════════════════════════════════════════════════════════════════╗
+║                    OFERTAS ABERTAS NA REDE                     ║
+╚════════════════════════════════════════════════════════════════╝
+
+`;
+                state.offers.forEach((offer, idx) => {
+                    result += `${idx + 1}. [${offer.id}]
+   Usuário:    ${offer.userId}
+   Valor:      ${offer.amount} Sarafu
+   Descrição:  ${offer.description}
+   Data:       ${new Date(offer.timestamp).toLocaleTimeString('pt-BR')}
+   
+`;
+                });
+                addOutput(result);
+            }
+
+            else if (cmd === 'history') {
+                if (state.transactions.length === 0) {
+                    addOutput('📭 Nenhuma transação registrada.');
+                    return;
+                }
+
+                let result = `
+╔════════════════════════════════════════════════════════════════╗
+║                   HISTÓRICO DE TRANSAÇÕES                      ║
+╚════════════════════════════════════════════════════════════════╝
+
+`;
+                state.transactions.forEach((tx, idx) => {
+                    result += `${idx + 1}. [${tx.id}]
+   De:         ${tx.from}
+   Para:       ${tx.to}
+   Valor:      ${tx.amount} Sarafu
+   Tipo:       ${tx.type === 'offer' ? 'Oferta' : 'Recebimento'}
+   Descrição:  ${tx.description}
+   Status:     ${tx.status}
+   Data:       ${new Date(tx.timestamp).toLocaleTimeString('pt-BR')}
+   
+`;
+                });
+                addOutput(result);
+            }
+
+            else if (cmd === 'accept' && parts.length >= 2) {
+                const offerId = parts[1];
+                const offer = state.offers.find(o => o.id === offerId);
+
+                if (!offer) {
+                    addOutput(`❌ Oferta não encontrada: ${offerId}`);
+                    return;
+                }
+
+                const transaction = {
+                    id: `TXN-${generateId()}`,
+                    from: offer.userId,
+                    to: state.user.id,
+                    amount: offer.amount,
+                    type: 'offer',
+                    description: offer.description,
+                    status: 'completed',
+                    timestamp: new Date().toISOString()
+                };
+
+                state.transactions.push(transaction);
+                state.offers = state.offers.filter(o => o.id !== offerId);
+                state.user.balance += offer.amount;
+
+                localStorage.setItem('sarafu_transactions', JSON.stringify(state.transactions));
+                localStorage.setItem('sarafu_offers', JSON.stringify(state.offers));
+                localStorage.setItem('sarafu_user', JSON.stringify(state.user));
+                updateUI();
+
+                const result = `
+✅ Oferta aceita com sucesso!
+
+ID da Oferta:     ${offerId}
+Valor Recebido:   ${offer.amount} Sarafu
+Descrição:        ${offer.description}
+
+Seu novo saldo: ${state.user.balance} Sarafu`;
+                addOutput(result);
+            }
+
+            else if (cmd === 'clear') {
+                clearTerminal();
+                return;
+            }
+
+            else {
+                addOutput(`❌ Comando não reconhecido: "${cmd}". Digite "help" para ver os comandos disponíveis.`);
+            }
+        }
+
+        // ========== INPUT HANDLING ==========
+        function updateSuggestions(input) {
+            const suggestionsDiv = document.getElementById('suggestions');
+            const lower = input.toLowerCase();
+            let suggestions = [];
+
+            if (lower.startsWith('h')) {
+                suggestions.push('help - Mostra todos os comandos');
+            }
+            if (lower.startsWith('o')) {
+                suggestions.push('offer [valor] [descrição] - Oferece algo');
+            }
+            if (lower.startsWith('r')) {
+                suggestions.push('receive [valor] [descrição] - Recebe algo');
+            }
+            if (lower.startsWith('b')) {
+                suggestions.push('balance - Mostra seu saldo');
+            }
+            if (lower.startsWith('p')) {
+                suggestions.push('profile - Mostra seu perfil');
+            }
+            if (lower.startsWith('a')) {
+                suggestions.push('accept [id] - Aceita uma oferta');
+            }
+            if (lower.startsWith('of')) {
+                suggestions.push('offers - Lista ofertas abertas');
+            }
+
+            if (suggestions.length > 0 && input.length > 0) {
+                suggestionsDiv.innerHTML = '<div style="margin-bottom: 4px;">💡 Sugestões:</div>' + 
+                    suggestions.map(s => `<div class="suggestion-item">${s}</div>`).join('');
+            } else {
+                suggestionsDiv.innerHTML = '';
+            }
+        }
+
+        // ========== EVENT LISTENERS ==========
+        document.getElementById('input').addEventListener('keypress', async (e) => {
+            if (e.key === 'Enter') {
+                const command = e.target.value;
+                if (command.trim()) {
+                    await executeCommand(command);
+                    e.target.value = '';
+                    document.getElementById('suggestions').innerHTML = '';
+                }
+            }
+        });
+
+        document.getElementById('input').addEventListener('input', (e) => {
+            updateSuggestions(e.target.value);
+        });
+
+        // ========== STARTUP ==========
+        window.addEventListener('load', () => {
+            initializeUser();
+            document.getElementById('input').focus();
+        });
+    </script>
+</body>
+</html>
